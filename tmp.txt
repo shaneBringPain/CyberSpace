@@ -1,0 +1,77 @@
+Cyberspace
+
+Hacking learning game that takes place in space 
+
+Use the recon bay to find spaceships and grab their ip once in range and begin hacking, can either end with installing persistence on their system and they become part of the fleet, or summarize findings in a pentest or both.
+
+There’s a recon bay, enumeration, exploitation, persistence
+
+As players get more money, they can use the resources to research new tools/techniques
+
+Recon: netdiscover, nmap, directory brute force
+Enumeration: perform manual testing on each service, make observations about the target
+Exploitation: use those observations to run exploits like sqlmap, hydra, or perform public exploits online.
+Persistence: learn persistence techniques so your fleet has more range - better techniques mean more range to use net discover and hack other targets
+
+Have a walkthrough mode for a basic hydra exploit against a service - each action will cost time ir money 
+
+Have free floating ships that are level 1 and have easy service default creds and exploits. Then have bosses that are done like a story mode that you’ll have to navigate to like raft. Hacking a ship with a certain persistence technique will open a circle range on the map. Once a new persistence technique is researched, it can be applied to all ships to increase range of discoverability. Have an ai research area that will do expsneive research but will be quick.
+
+Can have multiple processes at the same time, and can view the commands and output in the box. 
+
+When flying, if you have a location you can use hyperspeed to get there. Random npc ships may drop hints to corporation zones which will help fill out the map
+
+While flying, find a way for the player to not be bored - maybe a bar
+
+Have a cool customizable space background - can also turn it into water theme with pirate ships maybe
+
+Maybe space pirate theme
+
+Unlockables - research exploit technique, tools like openvas, Nessus , outfits, ship expansion maybe to add ai bay
+
+Sometimes certain tools won’t work and others will - can add probabilities 
+
+Password cracker, web app bay, network exploitation bay
+
+Give a brief guide on how to complete the puzzles- interaction will have multiple pathways that will end, or discover new things that we can then use elsewhere
+
+To implement map at first, don’t load full map, allied ships have probabilities of spawning enemies, 
+
+Spawned enemies spawn in dark zones and will attack your ship if broadcasting. You can upgrade fortress defense and timed defense to help identify when an attack is happening and respond. You can also stop broadcasting, which means you go dark and move through the map slowly. Friendly zones are zones you are permitted to enter, and no ship should attack you. I they do attack you, it’s probably a malicious actor.
+
+Ai idea for class: simulate traffic lights and have ai predict the most efficient timing of the lights so that traffic flows most efficiently 
+
+Add a feature where you can find waste from ships to dig through to gain parts of information and attack paths for future big enterprise missions
+
+Maybe add a story 
+
+When active probing, can create animations going from ship to target - change object of probe depending on what’s being done
+
+Start ship off small, expansions give access to more tools via bigger stations
+
+Can have 2 modes - guided, which points the player in the right direction 
+- Not guided, limited overlay hints and feedback
+
+Can have more settings for ui terminal colors
+
+For tutorial:
+Can do starting point machines, then alter what makes it htb, then paste into ai to make more original
+ - recon - there will be stages for each machine, have to go through stage 1 before getting through stage 2 - emulates running into dead end then doing more recon to pivot
+
+Beginner ship will be stage 1
+Recon
+Enumerate
+Exploit
+Brute force - generate shell script (takes time)
+- Running - takes time, may not work
+- Try default, and common creds
+
+Nmap scans can create enemy levels - RED if ship doesn’t have access to necessary tools needed
+
+- Find structure of how to formulate targets to make it easy when categorizing them and adding new ones
+
+As machines gain more and more options, add a search feature so that more advanced players can search - for guided, have it highlighted
+
+Different regions on the map for different targets : web, ad, physical, etc, etc - expand - new galaxies, have to upgrade ship to move faster and make fast travel possible for ships already owned. 
+
+Create checkpoints - soc teams can fight back and blow up your ship if they detect you (higher levels), if you upgrade ddos, you’ll gain more firepower and can blow up ships - skiddie comments :)

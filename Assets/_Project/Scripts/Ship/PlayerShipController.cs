@@ -28,15 +28,19 @@ public class PlayerShipController : MonoBehaviour
     void Start()
     {
         mainCam = Camera.main;
-        EventBus.OnTerminalOpened += () => terminalOpen = true;
-        EventBus.OnTerminalClosed += () => terminalOpen = false;
+        EventBus.OnTerminalOpened += OnTerminalToggled_Open;
+        EventBus.OnTerminalClosed += OnTerminalToggled_Close;
+        AudioManager.Instance?.StartEngineHum();
     }
 
     void OnDestroy()
     {
-        EventBus.OnTerminalOpened -= () => terminalOpen = true;
-        EventBus.OnTerminalClosed -= () => terminalOpen = false;
+        EventBus.OnTerminalOpened -= OnTerminalToggled_Open;
+        EventBus.OnTerminalClosed -= OnTerminalToggled_Close;
     }
+
+    private void OnTerminalToggled_Open() => terminalOpen = true;
+    private void OnTerminalToggled_Close() => terminalOpen = false;
 
     // Called by Input System PlayerInput component (Action: Move)
     public void OnMove(InputValue value)
@@ -46,7 +50,9 @@ public class PlayerShipController : MonoBehaviour
 
     void FixedUpdate()
     {
+        // Only fly in Map mode
         if (terminalOpen) return;
+        if (ViewModeManager.Instance != null && ViewModeManager.Instance.CurrentMode != ViewMode.Map) return;
 
         // Thrust
         if (moveInput.sqrMagnitude > 0.01f)
@@ -63,13 +69,19 @@ public class PlayerShipController : MonoBehaviour
     void Update()
     {
         if (terminalOpen) return;
+        if (ViewModeManager.Instance != null && ViewModeManager.Instance.CurrentMode != ViewMode.Map) return;
+
         RotateTowardMouse();
         EventBus.RaisePlayerMoved(transform.position);
+
+        // Drive engine hum intensity from current speed
+        float speedT = stats.maxSpeed > 0 ? rb.linearVelocity.magnitude / stats.maxSpeed : 0f;
+        AudioManager.Instance?.SetEngineIntensity(speedT);
     }
 
     private void RotateTowardMouse()
     {
-        if (mainCam == null) return;
+        if (mainCam == null || Mouse.current == null) return;
         Vector2 mouseWorld = mainCam.ScreenToWorldPoint(Mouse.current.position.ReadValue());
         Vector2 dir = mouseWorld - (Vector2)transform.position;
         float targetAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;

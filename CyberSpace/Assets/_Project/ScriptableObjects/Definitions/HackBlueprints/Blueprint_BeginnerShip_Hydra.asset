@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d929555fc6d8ed3cab2f12d2a888175b, type: 3}
+  m_Name: Blueprint_BeginnerShip_Hydra
+  m_EditorClassIdentifier: Assembly-CSharp::HackBlueprint
+  stages:
+  - {fileID: 11400000, guid: 401ae9bd595441a95baa94c2d1b0945a, type: 2}
+  - {fileID: 11400000, guid: 8857fa2ca08e3cadf80ba7b36cdd1edb, type: 2}
+  - {fileID: 11400000, guid: 76b9ee187580fcb19aa9b323895c02ee, type: 2}
+  - {fileID: 11400000, guid: b63474de4a8d76856b2800e9fe2adaf2, type: 2}
+  moneyReward: 150
+  discoveryRangeBonus: 5
+  difficultyRating: 1
+  flavorText: A beginner vessel with default credentials. Perfect for first hack.

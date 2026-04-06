@@ -1,0 +1,413 @@
+{
+  "machineId": "beginner_hydra",
+  "shipName": "HYDRA-01",
+  "description": "A beginner web server with SSH. Run nmap, enumerate the web app, brute-force SSH credentials with Hydra, then establish persistence.",
+  "tier": "Tier1_Easy",
+  "ip": "10.10.10.5",
+  "moneyReward": 100,
+  "discoveryRangeBonus": 5,
+  "tools": [
+    { "key": "nmap",    "category": "Recon",        "baseCost": 0, "baseTime": 4, "defaultUnlocked": true  },
+    { "key": "gobuster","category": "Enumeration",   "baseCost": 0, "baseTime": 5, "defaultUnlocked": true  },
+    { "key": "hydra",   "category": "Exploitation",  "baseCost": 0, "baseTime": 8, "defaultUnlocked": true  },
+    { "key": "ssh",     "category": "Persistence",   "baseCost": 0, "baseTime": 2, "defaultUnlocked": true  }
+  ],
+  "stages": [
+    {
+      "phase": "Recon",
+      "introText": "TARGET: {IP}\nBegin reconnaissance. Identify open ports and services.",
+      "completionText": "Recon complete. Ports 22 and 80 identified.",
+      "failureText": "Scan failed. Check your syntax.",
+      "canRetry": true,
+      "rootNodeId": "recon_root",
+      "nodes": [
+        {
+          "id": "recon_root",
+          "prompt": "You have a target at {IP}. Which scan do you run first?",
+          "simulatedOutput": "",
+          "requiredToolKey": "",
+          "executionTime": 0,
+          "successProbability": 1,
+          "isTerminal": false,
+          "isSuccess": false,
+          "isDeadEnd": false,
+          "tutorialHint": "Start with a service version scan to identify open ports.",
+          "correctChoiceIndex": 0,
+          "choices": [
+            {
+              "displayText": "nmap -sV {IP}",
+              "commandText": "nmap -sV {IP}",
+              "nextNodeId": "recon_nmap_result",
+              "isCorrectPath": true,
+              "hintText": "Service version scan reveals what's running on each port."
+            },
+            {
+              "displayText": "ping {IP}",
+              "commandText": "ping {IP}",
+              "nextNodeId": "recon_wrong_ping",
+              "isCorrectPath": false,
+              "hintText": "Ping only tells you if the host is up — not what services are running."
+            },
+            {
+              "displayText": "curl http://{IP}",
+              "commandText": "curl http://{IP}",
+              "nextNodeId": "recon_wrong_curl",
+              "isCorrectPath": false,
+              "hintText": "You need to discover all services first, not just HTTP."
+            }
+          ]
+        },
+        {
+          "id": "recon_nmap_result",
+          "prompt": "",
+          "simulatedOutput": "Starting Nmap 7.94 ( https://nmap.org )\nNmap scan report for {IP}\nHost is up (0.021s latency).\n\nPORT   STATE SERVICE VERSION\n22/tcp open  ssh     OpenSSH 7.9p1\n80/tcp open  http    Apache httpd 2.4.38\n\nNmap done: 1 IP address (1 host up) scanned in 3.42 seconds",
+          "requiredToolKey": "nmap",
+          "executionTime": 4,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": true,
+          "isDeadEnd": false,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "recon_wrong_ping",
+          "prompt": "",
+          "simulatedOutput": "PING {IP}: 56 data bytes\n64 bytes from {IP}: icmp_seq=0 ttl=64 time=1.2 ms\n\nPing only confirms the host is alive. You need a port scan.",
+          "requiredToolKey": "",
+          "executionTime": 1,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "recon_wrong_curl",
+          "prompt": "",
+          "simulatedOutput": "curl: No route to host — you haven't confirmed which ports are open yet. Run a port scan first.",
+          "requiredToolKey": "",
+          "executionTime": 1,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "phase": "Enumeration",
+      "introText": "Port 80 is open. Enumerate the web application to find login pages or sensitive paths.",
+      "completionText": "Enumeration complete. Login page found at /admin.",
+      "failureText": "Enumeration failed. Try a different approach.",
+      "canRetry": true,
+      "rootNodeId": "enum_root",
+      "nodes": [
+        {
+          "id": "enum_root",
+          "prompt": "Apache is running on port 80. How do you enumerate hidden paths?",
+          "simulatedOutput": "",
+          "requiredToolKey": "",
+          "executionTime": 0,
+          "successProbability": 1,
+          "isTerminal": false,
+          "isSuccess": false,
+          "isDeadEnd": false,
+          "tutorialHint": "Use gobuster to brute-force directory names.",
+          "correctChoiceIndex": 0,
+          "choices": [
+            {
+              "displayText": "gobuster dir -u http://{IP} -w /wordlists/common.txt",
+              "commandText": "gobuster dir -u http://{IP} -w /wordlists/common.txt",
+              "nextNodeId": "enum_gobuster_result",
+              "isCorrectPath": true,
+              "hintText": "Directory brute-forcing finds hidden login pages and admin panels."
+            },
+            {
+              "displayText": "Browse to http://{IP} manually",
+              "commandText": "curl http://{IP}",
+              "nextNodeId": "enum_wrong_browse",
+              "isCorrectPath": false,
+              "hintText": "The index page won't reveal hidden directories — use a scanner."
+            },
+            {
+              "displayText": "nikto -h {IP}",
+              "commandText": "nikto -h {IP}",
+              "nextNodeId": "enum_wrong_nikto",
+              "isCorrectPath": false,
+              "hintText": "Nikto finds vulnerabilities but gobuster is better for finding hidden paths."
+            }
+          ]
+        },
+        {
+          "id": "enum_gobuster_result",
+          "prompt": "",
+          "simulatedOutput": "===============================================================\nGobuster v3.6\n===============================================================\nStarting gobuster in directory enumeration mode\n===============================================================\n/index.html           (Status: 200) [Size: 1234]\n/admin                (Status: 301) [Size: 321]\n/images               (Status: 301) [Size: 318]\n/uploads              (Status: 403) [Size: 291]\n/css                  (Status: 301) [Size: 316]\n===============================================================\nFinished\n===============================================================",
+          "requiredToolKey": "gobuster",
+          "executionTime": 5,
+          "successProbability": 1,
+          "isTerminal": false,
+          "isSuccess": false,
+          "isDeadEnd": false,
+          "tutorialHint": "The /admin directory looks interesting. What do you do next?",
+          "correctChoiceIndex": 0,
+          "choices": [
+            {
+              "displayText": "Browse to http://{IP}/admin",
+              "commandText": "curl http://{IP}/admin",
+              "nextNodeId": "enum_admin_page",
+              "isCorrectPath": true,
+              "hintText": "Investigate the /admin directory — it likely has a login form."
+            },
+            {
+              "displayText": "Check /uploads for files",
+              "commandText": "curl http://{IP}/uploads",
+              "nextNodeId": "enum_wrong_uploads",
+              "isCorrectPath": false,
+              "hintText": "/uploads is 403 Forbidden — focus on /admin instead."
+            }
+          ]
+        },
+        {
+          "id": "enum_admin_page",
+          "prompt": "",
+          "simulatedOutput": "HTTP/1.1 200 OK\nContent-Type: text/html\n\n<html>\n<title>Admin Login - {IP}</title>\n<body>\n  <h2>Administrator Login</h2>\n  <form method='POST' action='/admin/login'>\n    Username: <input name='user'><br>\n    Password: <input name='pass' type='password'><br>\n    <input type='submit' value='Login'>\n  </form>\n</body>\n</html>",
+          "requiredToolKey": "",
+          "executionTime": 1,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": true,
+          "isDeadEnd": false,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": [],
+          "screenshots": ["_Project/Machines/Screenshots/beginner_hydra/admin_portal.png"]
+        },
+        {
+          "id": "enum_wrong_browse",
+          "prompt": "",
+          "simulatedOutput": "HTTP/1.1 200 OK\n\n<html><title>Welcome</title><body>Under construction.</body></html>\n\nNothing useful on the index page. You need to scan for hidden directories.",
+          "requiredToolKey": "",
+          "executionTime": 1,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "enum_wrong_nikto",
+          "prompt": "",
+          "simulatedOutput": "- Nikto v2.1.6\n---------------------------------------------------------------------------\n+ Target IP: {IP}\n+ No CGI directories found\n+ No obvious vulnerabilities found in this scan mode.\n\nNikto found nothing actionable. Try directory enumeration instead.",
+          "requiredToolKey": "",
+          "executionTime": 3,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "enum_wrong_uploads",
+          "prompt": "",
+          "simulatedOutput": "HTTP/1.1 403 Forbidden\n\nAccess denied to /uploads. The /admin directory is more interesting.",
+          "requiredToolKey": "",
+          "executionTime": 1,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "phase": "Exploitation",
+      "introText": "An SSH login form is exposed. The username is likely 'admin'. Brute-force the password.",
+      "completionText": "Exploitation complete. SSH credentials obtained: admin:password123",
+      "failureText": "Exploitation failed. Try the correct tool.",
+      "canRetry": true,
+      "rootNodeId": "exploit_root",
+      "nodes": [
+        {
+          "id": "exploit_root",
+          "prompt": "You found SSH on port 22 and a login form. The username is 'admin'. How do you get the password?",
+          "simulatedOutput": "",
+          "requiredToolKey": "",
+          "executionTime": 0,
+          "successProbability": 1,
+          "isTerminal": false,
+          "isSuccess": false,
+          "isDeadEnd": false,
+          "tutorialHint": "Use Hydra to brute-force the SSH password.",
+          "correctChoiceIndex": 0,
+          "choices": [
+            {
+              "displayText": "hydra -l admin -P /wordlists/rockyou.txt ssh://{IP}",
+              "commandText": "hydra -l admin -P /wordlists/rockyou.txt ssh://{IP}",
+              "nextNodeId": "exploit_hydra_result",
+              "isCorrectPath": true,
+              "hintText": "Hydra automates password brute-forcing against SSH."
+            },
+            {
+              "displayText": "ssh admin@{IP}",
+              "commandText": "ssh admin@{IP}",
+              "nextNodeId": "exploit_wrong_ssh",
+              "isCorrectPath": false,
+              "hintText": "You need to find the password first before connecting."
+            },
+            {
+              "displayText": "sqlmap -u http://{IP}/admin/login",
+              "commandText": "sqlmap -u http://{IP}/admin/login",
+              "nextNodeId": "exploit_wrong_sqlmap",
+              "isCorrectPath": false,
+              "hintText": "SQLmap is for SQL injection — SSH doesn't have a web form backend."
+            }
+          ]
+        },
+        {
+          "id": "exploit_hydra_result",
+          "prompt": "",
+          "simulatedOutput": "Hydra v9.5 (c) 2023 by van Hauser/THC\n\n[DATA] attacking ssh://10.10.10.5:22/\n[DATA] 16 tasks, 1 server, 14344399 lines\n[22][ssh] host: {IP}   login: admin   password: password123\n1 of 1 target successfully completed, 1 valid password found\n\nHydra finished at 2024-01-15 14:23:01",
+          "requiredToolKey": "hydra",
+          "executionTime": 8,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": true,
+          "isDeadEnd": false,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "exploit_wrong_ssh",
+          "prompt": "",
+          "simulatedOutput": "ssh: connect to host {IP} port 22: Connection refused\nPassword authentication failed — you need to discover the credentials first.",
+          "requiredToolKey": "",
+          "executionTime": 2,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "exploit_wrong_sqlmap",
+          "prompt": "",
+          "simulatedOutput": "[ERROR] sqlmap could not find a suitable parameter to test.\nThe SSH service doesn't have a web-facing SQL backend.",
+          "requiredToolKey": "",
+          "executionTime": 2,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "phase": "Persistence",
+      "introText": "Credentials found: admin:password123\nEstablish persistence so you can reconnect even if the password changes.",
+      "completionText": "Persistence established. SSH key installed. Ship is yours.",
+      "failureText": "Persistence failed.",
+      "canRetry": true,
+      "rootNodeId": "persist_root",
+      "nodes": [
+        {
+          "id": "persist_root",
+          "prompt": "You have SSH access as admin. How do you establish persistent access?",
+          "simulatedOutput": "",
+          "requiredToolKey": "",
+          "executionTime": 0,
+          "successProbability": 1,
+          "isTerminal": false,
+          "isSuccess": false,
+          "isDeadEnd": false,
+          "tutorialHint": "Add your SSH public key to authorized_keys for persistent access.",
+          "correctChoiceIndex": 0,
+          "choices": [
+            {
+              "displayText": "echo 'ssh-rsa AAAA...' >> ~/.ssh/authorized_keys",
+              "commandText": "ssh admin@{IP} 'mkdir -p ~/.ssh && echo ssh-rsa AAAA... >> ~/.ssh/authorized_keys'",
+              "nextNodeId": "persist_key_result",
+              "isCorrectPath": true,
+              "hintText": "Adding your public key lets you login without a password in the future."
+            },
+            {
+              "displayText": "Change admin password",
+              "commandText": "ssh admin@{IP} 'passwd'",
+              "nextNodeId": "persist_wrong_passwd",
+              "isCorrectPath": false,
+              "hintText": "Changing the password is noisy and can be reset by the owner."
+            },
+            {
+              "displayText": "Install a cron-based reverse shell",
+              "commandText": "ssh admin@{IP} 'crontab -e'",
+              "nextNodeId": "persist_wrong_cron",
+              "isCorrectPath": false,
+              "hintText": "SSH key auth is cleaner and stealthier than a cron reverse shell."
+            }
+          ]
+        },
+        {
+          "id": "persist_key_result",
+          "prompt": "",
+          "simulatedOutput": "$ ssh admin@{IP}\nWelcome to Ubuntu 20.04.6 LTS\nLast login: Mon Jan 15 14:23:45 2024\n\nadmin@hydra-01:~$ echo 'ssh-rsa AAAA...' >> ~/.ssh/authorized_keys\nadmin@hydra-01:~$ chmod 600 ~/.ssh/authorized_keys\n\n[+] SSH key installed. Persistent access established.\nadmin@hydra-01:~$",
+          "requiredToolKey": "ssh",
+          "executionTime": 2,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": true,
+          "isDeadEnd": false,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "persist_wrong_passwd",
+          "prompt": "",
+          "simulatedOutput": "Changing password for admin...\nNew password: ****\nBAD PASSWORD: too common\npasswd: Authentication token manipulation error\n\nPassword change failed — and now the owner may notice. Use SSH keys instead.",
+          "requiredToolKey": "",
+          "executionTime": 2,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        },
+        {
+          "id": "persist_wrong_cron",
+          "prompt": "",
+          "simulatedOutput": "crontab: installing new crontab\n[WARNING] Reverse shell crons are easily detected by defenders.\nConnection dropped — the firewall flagged unusual outbound traffic.",
+          "requiredToolKey": "",
+          "executionTime": 2,
+          "successProbability": 1,
+          "isTerminal": true,
+          "isSuccess": false,
+          "isDeadEnd": true,
+          "tutorialHint": "",
+          "correctChoiceIndex": -1,
+          "choices": []
+        }
+      ]
+    }
+  ]
+}

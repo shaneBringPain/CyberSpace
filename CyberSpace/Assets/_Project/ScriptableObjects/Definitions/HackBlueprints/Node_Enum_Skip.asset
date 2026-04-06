@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3633d8997e48a92eb9ea563c36fa3b50, type: 3}
+  m_Name: Node_Enum_Skip
+  m_EditorClassIdentifier: Assembly-CSharp::DecisionNodeData
+  prompt: 'Jumping straight to exploitation without enumeration often leads to dead
+    ends.
+
+    Gather more information first.'
+  simulatedOutput: 
+  requiredTool: {fileID: 0}
+  executionTime: 3
+  successProbability: 1
+  choices: []
+  isTerminalNode: 1
+  isSuccess: 0
+  isDeadEnd: 0
+  tutorialHintText: 
+  correctChoiceIndex: -1

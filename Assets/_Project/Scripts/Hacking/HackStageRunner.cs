@@ -1,6 +1,8 @@
 using System.Collections;
 using UnityEngine;
 
+// HackStageRunner extended with: notes logging, inline screenshots, and bay completion messages.
+
 /// <summary>
 /// Walks the DecisionNodeData tree for a single HackStageData.
 /// Feeds prompts + choices to the terminal and handles choice callbacks.
@@ -11,6 +13,11 @@ public class HackStageRunner : MonoBehaviour
     private TerminalUIController terminal;
     private DecisionNodeData currentNode;
     private bool waitingForChoice;
+
+    // Cached target IP for notes logging — set when stage runner is initialized
+    private string TargetIP => session?.TargetShip?.data != null
+        ? (session.TargetShip.data.name ?? "unknown")
+        : "unknown";
 
     public void Initialize(HackSession hackSession, TerminalUIController terminalUI)
     {
@@ -104,6 +111,25 @@ public class HackStageRunner : MonoBehaviour
         if (!string.IsNullOrEmpty(node.simulatedOutput))
             terminal?.AppendLines(node.simulatedOutput, Color.white);
 
+        // Log correct choices to notes file
+        if (choice != null && choice.isCorrectPath)
+        {
+            string ip = session?.TargetShip?.data?.shipName ?? "unknown";
+            string phase = session?.CurrentStage?.phase.ToString() ?? "";
+            string cmd = choice.commandText ?? "";
+            string output = node.simulatedOutput ?? "";
+            NotesManager.AppendEntry(ip, phase, cmd, output);
+        }
+
+        // Show inline screenshots if available on this node
+        if (node.screenshots != null && node.screenshots.Length > 0)
+        {
+            terminal?.AppendLine("Generating screenshot...", new Color(1f, 0.9f, 0.2f));
+            yield return new WaitForSeconds(1.2f);
+            EventBus.RaiseScreenshotsReady(node.screenshots);
+            yield return new WaitForSeconds(0.4f);
+        }
+
         if (choice != null)
             AdvanceToNextNode(node, choice);
         else
@@ -125,9 +151,33 @@ public class HackStageRunner : MonoBehaviour
             terminal?.AppendLine("[!] Dead end. Restarting stage.", Color.red);
             session.OnStageCompleted(false);
         }
+        else if (node.isSuccess)
+        {
+            // Show bay completion banner
+            string phaseName = session?.CurrentStage?.phase.ToString().ToUpper() ?? "PHASE";
+            string nextBay = NextBayName(session?.CurrentStage?.phase);
+            terminal?.AppendLine($"", Color.white);
+            terminal?.AppendLine($"  ✓  {phaseName} COMPLETE", new Color(0.2f, 1f, 0.5f));
+            terminal?.AppendLine("──────────────────────────────", new Color(0.1f, 0.6f, 0.3f));
+            if (!string.IsNullOrEmpty(nextBay))
+                terminal?.AppendLine($"  →  Proceed to the {nextBay}", new Color(0.6f, 0.9f, 1f));
+            session.OnStageCompleted(true);
+        }
         else
         {
             session.OnStageCompleted(node.isSuccess);
         }
+    }
+
+    /// <summary>Returns the name of the next bay given the current phase, or empty string for Persistence.</summary>
+    private static string NextBayName(HackPhase? phase)
+    {
+        return phase switch
+        {
+            HackPhase.Recon        => "Enumeration Bay",
+            HackPhase.Enumeration  => "Exploitation Bay",
+            HackPhase.Exploitation => "Persistence Bay",
+            _                      => ""
+        };
     }
 }

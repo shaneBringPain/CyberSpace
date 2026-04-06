@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cb9bd4693a3d6b07bafb2e9891ff5ca, type: 3}
+  m_Name: ShipInterior_PlayerStarter
+  m_EditorClassIdentifier: Assembly-CSharp::ShipInteriorData
+  shipInteriorName: Starter Ship
+  flavourText: A compact hacker vessel. Upgrade to unlock more bays.
+  backgroundColor: {r: 0.05, g: 0.07, b: 0.12, a: 1}
+  floorColor: {r: 0.1, g: 0.15, b: 0.2, a: 1}
+  backgroundSprite: {fileID: 0}
+  cameraOrthoSize: 6
+  playerStartPosition: {x: 0, y: -1}
+  playerColor: {r: 0.3, g: 0.8, b: 1, a: 1}
+  stations:
+  - type: 5
+    displayName: Map Console
+    description: Switch to map view to fly and discover targets.
+    position: {x: 0, y: 3}
+    stationSize: {x: 1.6, y: 0.8}
+    lockedByDefault: 0
+    unlockedColor: {r: 0.2, g: 0.5, b: 1, a: 1}
+    lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
+  - type: 0
+    displayName: Recon Bay
+    description: Run reconnaissance tools against targets.
+    position: {x: -3, y: 1}
+    stationSize: {x: 1.8, y: 0.8}
+    lockedByDefault: 0
+    unlockedColor: {r: 0.2, g: 0.8, b: 0.5, a: 1}
+    lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
+  - type: 1
+    displayName: Enum Bay
+    description: Enumerate discovered services for attack paths.
+    position: {x: -3, y: -3.5}
+    stationSize: {x: 1.8, y: 0.8}
+    lockedByDefault: 0
+    unlockedColor: {r: 0.2, g: 0.8, b: 0.5, a: 1}
+    lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
+  - type: 2
+    displayName: Exploit Bay
+    description: 'Launch exploits: SQLi, Hydra, public CVEs.'
+    position: {x: 0, y: -3.5}
+    stationSize: {x: 1.8, y: 0.8}
+    lockedByDefault: 0
+    unlockedColor: {r: 0.2, g: 0.8, b: 0.5, a: 1}
+    lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
+  - type: 3
+    displayName: Persist Bay
+    description: Install backdoors. More techniques = wider fleet range.
+    position: {x: 3, y: -3.5}
+    stationSize: {x: 1.8, y: 0.8}
+    lockedByDefault: 0
+    unlockedColor: {r: 0.2, g: 0.8, b: 0.5, a: 1}
+    lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}

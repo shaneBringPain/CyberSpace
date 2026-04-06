@@ -39,6 +39,10 @@ public class DecisionNodeData : ScriptableObject
     [TextArea(1, 3)]
     public string tutorialHintText = "";
     public int correctChoiceIndex = -1;  // -1 = not guided; set for tutorial highlighting
+
+    [Header("Screenshots")]
+    [Tooltip("Optional screenshots shown inline in the terminal after correct tool output (e.g. web pages)")]
+    public Texture2D[] screenshots;
 }
 
 [Serializable]

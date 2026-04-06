@@ -39,6 +39,12 @@ public static class EventBus
     public static event Action OnFleetChanged;  // discovery range may have changed
     public static event Action<float> OnDiscoveryRangeUpdated;
 
+    // ── Netdiscover / Scan Events ────────────────────────────────────────────
+    public static event Action<float, bool> OnNetdiscoverStaminaUpdated;  // stamina 0..1, isLocked
+
+    // ── Screenshot Events ────────────────────────────────────────────────────
+    public static event Action<Texture2D[]> OnScreenshotsReady;
+
     // ── Tutorial Events ──────────────────────────────────────────────────────
     public static event Action<TutorialStepData> OnTutorialStepStarted;
     public static event Action<TutorialStepData> OnTutorialStepCompleted;
@@ -71,6 +77,9 @@ public static class EventBus
     public static void RaiseChunkDeactivated(ChunkCoord c)                     => OnChunkDeactivated?.Invoke(c);
     public static void RaiseFleetChanged()                                     => OnFleetChanged?.Invoke();
     public static void RaiseDiscoveryRangeUpdated(float r)                     => OnDiscoveryRangeUpdated?.Invoke(r);
+
+    public static void RaiseNetdiscoverStaminaUpdated(float stamina, bool isLocked) => OnNetdiscoverStaminaUpdated?.Invoke(stamina, isLocked);
+    public static void RaiseScreenshotsReady(Texture2D[] textures)            => OnScreenshotsReady?.Invoke(textures);
 
     public static void RaiseTutorialStepStarted(TutorialStepData s)           => OnTutorialStepStarted?.Invoke(s);
     public static void RaiseTutorialStepCompleted(TutorialStepData s)         => OnTutorialStepCompleted?.Invoke(s);
