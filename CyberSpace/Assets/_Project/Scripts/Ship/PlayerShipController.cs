@@ -30,6 +30,7 @@ public class PlayerShipController : MonoBehaviour
         mainCam = Camera.main;
         EventBus.OnViewModeChanged += OnViewModeChanged;
         inMapMode = ViewModeManager.Instance?.CurrentMode == ViewModeManager.ViewMode.Map;
+        AudioManager.Instance?.StartEngineHum();
     }
 
     void OnDestroy()
@@ -54,6 +55,10 @@ public class PlayerShipController : MonoBehaviour
         moveForward = kb != null && kb.wKey.isPressed;
         RotateTowardMouse();
         EventBus.RaisePlayerMoved(transform.position);
+
+        // Drive engine hum intensity from current speed
+        float speedT = stats.maxSpeed > 0 ? rb.linearVelocity.magnitude / stats.maxSpeed : 0f;
+        AudioManager.Instance?.SetEngineIntensity(speedT);
     }
 
     void FixedUpdate()

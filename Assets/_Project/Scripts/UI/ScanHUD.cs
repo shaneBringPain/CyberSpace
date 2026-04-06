@@ -159,24 +159,24 @@ public class ScanHUD : MonoBehaviour
         switch (phase)
         {
             case HackPhase.Recon:
-                message = "✓ RECON COMPLETE — Head to Enumeration Bay";
+                message = "[+] RECON COMPLETE — Head to Enumeration Bay";
                 break;
 
             case HackPhase.Enumeration:
-                message = "✓ ENUM COMPLETE — Head to Exploitation Bay";
+                message = "[+] ENUM COMPLETE — Head to Exploitation Bay";
                 break;
 
             case HackPhase.Exploitation:
-                message = "✓ EXPLOIT COMPLETE — Head to Persistence Bay";
+                message = "[+] EXPLOIT COMPLETE — Head to Persistence Bay";
                 break;
 
             case HackPhase.Persistence:
-                message = "✓ PERSISTENCE — Machine Compromised!";
+                message = "[+] PERSISTENCE — Machine Compromised!";
                 break;
 
             default:
                 // Unrecognised phase — show a generic notification
-                message = $"✓ {phase} COMPLETE";
+                message = $"[+] {phase} COMPLETE";
                 break;
         }
 

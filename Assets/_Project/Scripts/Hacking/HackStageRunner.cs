@@ -157,10 +157,10 @@ public class HackStageRunner : MonoBehaviour
             string phaseName = session?.CurrentStage?.phase.ToString().ToUpper() ?? "PHASE";
             string nextBay = NextBayName(session?.CurrentStage?.phase);
             terminal?.AppendLine($"", Color.white);
-            terminal?.AppendLine($"  ✓  {phaseName} COMPLETE", new Color(0.2f, 1f, 0.5f));
-            terminal?.AppendLine("──────────────────────────────", new Color(0.1f, 0.6f, 0.3f));
+            terminal?.AppendLine($"  [+]  {phaseName} COMPLETE", new Color(0.2f, 1f, 0.5f));
+            terminal?.AppendLine("------------------------------", new Color(0.1f, 0.6f, 0.3f));
             if (!string.IsNullOrEmpty(nextBay))
-                terminal?.AppendLine($"  →  Proceed to the {nextBay}", new Color(0.6f, 0.9f, 1f));
+                terminal?.AppendLine($"  >>  Proceed to the {nextBay}", new Color(0.6f, 0.9f, 1f));
             session.OnStageCompleted(true);
         }
         else

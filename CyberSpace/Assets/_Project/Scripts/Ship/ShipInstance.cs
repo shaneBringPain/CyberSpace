@@ -115,7 +115,8 @@ public class ShipInstance : MonoBehaviour
         if (spriteRenderer != null && data != null)
             spriteRenderer.color = data.hackedColor;
         activeHackSession = null;
-        EventBus.RaiseHackCompleted(this);
+        // RaiseHackCompleted is fired by HackSession.CompleteHack() after AddToFleet,
+        // so we omit it here to prevent duplicate event firing.
     }
 
     public void FailHack()

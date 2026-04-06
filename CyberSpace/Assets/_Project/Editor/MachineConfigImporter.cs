@@ -5,184 +5,196 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// CyberSpace → Import Machine Config (JSON)
+/// Editor tool that reads a machine config JSON and auto-generates all ScriptableObjects:
+/// DecisionNodeData, HackStageData, HackBlueprint, ShipData, and ToolData.
 ///
-/// Reads a machine JSON file and auto-generates all ScriptableObjects:
-///   ToolData          → Definitions/Tools/
-///   DecisionNodeData  ─┐
-///   HackStageData     ─┤→ Definitions/Machines/{machineId}/
-///   HackBlueprint     ─┘
-///   ShipData          → Definitions/Ships/
-///
-/// Run via:  CyberSpace > Import Machine Config  in the Unity menu bar.
-/// Or drag-drop a .json file onto the dialog.
+/// Menu: CyberSpace > Import Machine Config (JSON)
 /// </summary>
 public static class MachineConfigImporter
 {
-    private const string MenuPath  = "CyberSpace/Import Machine Config (JSON)";
-    private const string RootDefs  = "Assets/_Project/ScriptableObjects/Definitions";
-    private const string ToolsDir  = RootDefs + "/Tools";
-    private const string ShipsDir  = RootDefs + "/Ships";
+    private const string ToolsRoot   = "Assets/_Project/ScriptableObjects/Definitions/Tools";
+    private const string ShipsRoot   = "Assets/_Project/ScriptableObjects/Definitions/Ships";
+    private const string MachineRoot = "Assets/_Project/ScriptableObjects/Definitions/Machines";
 
-    // ── Entry point ───────────────────────────────────────────────────────────
-
-    [MenuItem(MenuPath)]
-    public static void OpenImportDialog()
+    [MenuItem("CyberSpace/Import Machine Config (JSON)")]
+    public static void ImportMachineConfig()
     {
-        string path = EditorUtility.OpenFilePanel("Select Machine JSON", Application.dataPath, "json");
+        string path = EditorUtility.OpenFilePanel("Select Machine Config JSON", Application.dataPath, "json");
         if (string.IsNullOrEmpty(path)) return;
-        ImportFile(path);
-    }
 
-    /// <summary>Call this from tests or other editor code.</summary>
-    public static void ImportFile(string absolutePath)
-    {
-        string json = File.ReadAllText(absolutePath);
-        MachineConfig cfg = JsonUtility.FromJson<MachineConfig>(json);
-
+        string json = File.ReadAllText(path);
+        var cfg = JsonUtility.FromJson<MachineConfig>(json);
         if (cfg == null || string.IsNullOrEmpty(cfg.machineId))
         {
-            Debug.LogError("[MachineConfigImporter] Failed to parse JSON or machineId is empty.");
+            Debug.LogError("[MachineConfigImporter] Failed to parse JSON or missing machineId.");
             return;
         }
 
-        string machineDir = $"{RootDefs}/Machines/{cfg.machineId}";
-        EnsureDir(machineDir);
-        EnsureDir(ToolsDir);
-        EnsureDir(ShipsDir);
+        Debug.Log($"[MachineConfigImporter] Importing machine: {cfg.machineId}");
 
-        // 1. Tools
-        var toolMap = ImportTools(cfg);
+        EnsureFolder(ToolsRoot);
+        EnsureFolder(ShipsRoot);
+        EnsureFolder(MachineRoot);
+        string machineFolder = $"{MachineRoot}/{cfg.machineId}";
+        EnsureFolder(machineFolder);
 
-        // 2. Decision nodes (per stage)
-        var stageDataList = new List<HackStageData>();
+        // 1. Create/update ToolData assets
+        var toolMap = CreateTools(cfg);
+
+        // 2. Create/update stages (two-pass for node cross-references)
+        var stageAssets = new List<HackStageData>();
         foreach (var stageCfg in cfg.stages)
-            stageDataList.Add(ImportStage(stageCfg, toolMap, machineDir, cfg.machineId));
+        {
+            string stageFolder = $"{machineFolder}/{stageCfg.phase}";
+            EnsureFolder(stageFolder);
+            var stage = CreateStage(cfg, stageCfg, stageFolder, toolMap);
+            stageAssets.Add(stage);
+        }
 
-        // 3. Blueprint
-        var blueprint = ImportBlueprint(cfg, stageDataList, machineDir);
+        // 3. Create HackBlueprint
+        string blueprintPath = $"{machineFolder}/{cfg.machineId}_Blueprint.asset";
+        var blueprint = LoadOrCreate<HackBlueprint>(blueprintPath);
+        blueprint.stages              = stageAssets.ToArray();
+        blueprint.moneyReward         = cfg.blueprint?.moneyReward         ?? 100f;
+        blueprint.discoveryRangeBonus = cfg.blueprint?.discoveryRangeBonus ?? 5f;
+        blueprint.flavorText          = cfg.blueprint?.flavorText          ?? cfg.ship?.description ?? "";
+        EditorUtility.SetDirty(blueprint);
 
-        // 4. ShipData
-        ImportShip(cfg, blueprint);
+        // 4. Create ShipData
+        string shipPath = $"{ShipsRoot}/{cfg.machineId}_Ship.asset";
+        var ship = LoadOrCreate<ShipData>(shipPath);
+        ship.shipName      = cfg.ship?.name        ?? cfg.machineId;
+        ship.description   = cfg.ship?.description ?? "";
+        ship.hackBlueprint = blueprint;
+        if (Enum.TryParse(cfg.ship?.tier ?? "Tier1_Easy", out ShipTier tier))
+            ship.tier = tier;
+        EditorUtility.SetDirty(ship);
 
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
-        Debug.Log($"[MachineConfigImporter] ✓ Imported '{cfg.machineId}' — {stageDataList.Count} stages.");
+
+        string shipDisplayName = cfg.ship?.name ?? cfg.machineId;
+        Debug.Log($"[MachineConfigImporter] Done. Created {stageAssets.Count} stages for '{cfg.machineId}'.");
         EditorUtility.DisplayDialog("Import Complete",
-            $"Machine '{cfg.machineId}' imported successfully!\n\n" +
-            $"Assets created in:\n  {machineDir}\n  {ShipsDir}", "OK");
+            $"Machine '{shipDisplayName}' imported successfully.\n\n" +
+            $"Blueprint: {blueprintPath}\n" +
+            $"Ship: {shipPath}", "OK");
     }
 
-    // ── Tools ─────────────────────────────────────────────────────────────────
+    // ── Tool creation ─────────────────────────────────────────────────────────
 
-    private static Dictionary<string, ToolData> ImportTools(MachineConfig cfg)
+    private static Dictionary<string, ToolData> CreateTools(MachineConfig cfg)
     {
         var map = new Dictionary<string, ToolData>(StringComparer.OrdinalIgnoreCase);
         if (cfg.tools == null) return map;
 
-        foreach (var tcfg in cfg.tools)
+        foreach (var entry in cfg.tools)
         {
-            string key  = tcfg.key;
-            string path = $"{ToolsDir}/Tool_{SanitizeName(key)}.asset";
-
-            var td = LoadOrCreate<ToolData>(path);
-            td.toolName          = key;
-            td.baseCost          = tcfg.baseCost;
-            td.baseExecutionTime = tcfg.baseTime;
-            td.unlockedByDefault = tcfg.defaultUnlocked;
-            if (Enum.TryParse<ToolCategory>(tcfg.category, out var cat)) td.category = cat;
+            if (string.IsNullOrEmpty(entry.key)) continue;
+            string assetPath = $"{ToolsRoot}/{entry.key}.asset";
+            var td = LoadOrCreate<ToolData>(assetPath);
+            td.toolName          = entry.key;
+            td.baseExecutionTime = entry.baseTime;
+            td.baseCost          = entry.baseCost;
+            td.unlockedByDefault = entry.defaultUnlocked;
+            if (Enum.TryParse(entry.category, out ToolCategory cat))
+                td.category = cat;
             EditorUtility.SetDirty(td);
-            map[key] = td;
+            map[entry.key] = td;
         }
         return map;
     }
 
-    // ── Stage ─────────────────────────────────────────────────────────────────
+    // ── Stage + node creation ─────────────────────────────────────────────────
 
-    private static HackStageData ImportStage(MachineStageCfg stageCfg,
-        Dictionary<string, ToolData> toolMap, string machineDir, string machineId)
+    private static HackStageData CreateStage(MachineConfig cfg, MachineStageCfg stageCfg,
+        string stageFolder, Dictionary<string, ToolData> toolMap)
     {
-        string stageName = $"{machineId}_{stageCfg.phase}";
-        string stageDir  = $"{machineDir}/{stageCfg.phase}";
-        EnsureDir(stageDir);
+        string ip = cfg.ip ?? "";
 
-        // Build all nodes first (two-pass: create assets, then wire nextNode refs)
+        // Pass 1: create all nodes (no nextNode links yet)
         var nodeMap = new Dictionary<string, DecisionNodeData>(StringComparer.OrdinalIgnoreCase);
         if (stageCfg.nodes != null)
         {
-            // Pass 1 — create/update node SOs
             foreach (var nodeCfg in stageCfg.nodes)
             {
-                string nodePath = $"{stageDir}/Node_{SanitizeName(nodeCfg.id)}.asset";
+                string nodePath = $"{stageFolder}/{nodeCfg.id}.asset";
                 var node = LoadOrCreate<DecisionNodeData>(nodePath);
-
-                node.prompt             = nodeCfg.prompt;
-                node.simulatedOutput    = nodeCfg.simulatedOutput;
+                node.prompt             = SubstituteIP(nodeCfg.prompt           ?? "", ip);
+                node.simulatedOutput    = SubstituteIP(nodeCfg.simulatedOutput  ?? "", ip);
                 node.executionTime      = nodeCfg.executionTime;
                 node.successProbability = nodeCfg.successProbability;
                 node.isTerminalNode     = nodeCfg.isTerminal;
                 node.isSuccess          = nodeCfg.isSuccess;
                 node.isDeadEnd          = nodeCfg.isDeadEnd;
-                node.tutorialHintText   = nodeCfg.tutorialHint;
+                node.tutorialHintText   = nodeCfg.tutorialHint ?? "";
                 node.correctChoiceIndex = nodeCfg.correctChoiceIndex;
 
-                if (!string.IsNullOrEmpty(nodeCfg.tool) && toolMap.TryGetValue(nodeCfg.tool, out var td))
-                    node.requiredTool = td;
+                // Wire required tool — field is "tool" in MachineNodeCfg
+                if (!string.IsNullOrEmpty(nodeCfg.tool) &&
+                    toolMap.TryGetValue(nodeCfg.tool, out var tool))
+                    node.requiredTool = tool;
                 else
                     node.requiredTool = null;
 
-                // Choices without nextNode links yet (pass 2 will set them)
-                if (nodeCfg.choices != null)
-                {
-                    node.choices = new ChoiceData[nodeCfg.choices.Count];
-                    for (int i = 0; i < nodeCfg.choices.Count; i++)
-                    {
-                        var cc = nodeCfg.choices[i];
-                        node.choices[i] = new ChoiceData
-                        {
-                            displayText   = cc.displayText,
-                            commandText   = cc.commandText,
-                            isCorrectPath = cc.isCorrectPath,
-                            hintText      = cc.hint,
-                            nextNode      = null  // filled in pass 2
-                        };
-                    }
-                }
-                else
-                {
-                    node.choices = new ChoiceData[0];
-                }
-
-                // Screenshots
+                // Load screenshot textures — field is string[] in MachineNodeCfg
                 if (nodeCfg.screenshots != null && nodeCfg.screenshots.Length > 0)
                 {
-                    var textures = new Texture2D[nodeCfg.screenshots.Length];
-                    for (int i = 0; i < nodeCfg.screenshots.Length; i++)
+                    var texList = new List<Texture2D>();
+                    foreach (var screenshotPath in nodeCfg.screenshots)
                     {
-                        string texPath = "Assets/" + nodeCfg.screenshots[i].TrimStart('/');
-                        textures[i] = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
-                        if (textures[i] == null)
-                            Debug.LogWarning($"[MachineConfigImporter] Screenshot not found: {texPath}");
+                        string fullPath = "Assets/" + screenshotPath.TrimStart('/');
+                        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(fullPath);
+                        if (tex != null) texList.Add(tex);
+                        else Debug.LogWarning($"[MachineConfigImporter] Screenshot not found: {fullPath}");
                     }
-                    node.screenshots = textures;
+                    node.screenshots = texList.ToArray();
                 }
                 else
                 {
-                    node.screenshots = System.Array.Empty<Texture2D>();
+                    node.screenshots = null;
+                }
+
+                // Build choices array (nextNode links wired in Pass 2)
+                if (nodeCfg.choices != null)
+                {
+                    var choices = new ChoiceData[nodeCfg.choices.Count];
+                    for (int i = 0; i < nodeCfg.choices.Count; i++)
+                    {
+                        var c = nodeCfg.choices[i];
+                        choices[i] = new ChoiceData
+                        {
+                            displayText   = SubstituteIP(c.displayText ?? "", ip),
+                            commandText   = SubstituteIP(c.commandText ?? "", ip),
+                            isCorrectPath = c.isCorrectPath,
+                            hintText      = c.hint ?? "",   // field is "hint" in MachineChoiceCfg
+                            nextNode      = null            // wired in Pass 2
+                        };
+                    }
+                    node.choices = choices;
+                }
+                else
+                {
+                    node.choices = null;
                 }
 
                 EditorUtility.SetDirty(node);
                 nodeMap[nodeCfg.id] = node;
             }
+        }
 
-            // Pass 2 — wire nextNode references
+        // Pass 2: wire nextNode references — field is "nextNode" in MachineChoiceCfg
+        if (stageCfg.nodes != null)
+        {
             foreach (var nodeCfg in stageCfg.nodes)
             {
                 if (nodeCfg.choices == null) continue;
-                var node = nodeMap[nodeCfg.id];
-                for (int i = 0; i < nodeCfg.choices.Count; i++)
+                if (!nodeMap.TryGetValue(nodeCfg.id, out var node)) continue;
+                if (node.choices == null) continue;
+
+                for (int i = 0; i < nodeCfg.choices.Count && i < node.choices.Length; i++)
                 {
-                    string nextId = nodeCfg.choices[i].nextNode;
+                    string nextId = nodeCfg.choices[i].nextNode;  // field is "nextNode" in MachineChoiceCfg
                     if (!string.IsNullOrEmpty(nextId) && nodeMap.TryGetValue(nextId, out var nextNode))
                         node.choices[i].nextNode = nextNode;
                 }
@@ -190,93 +202,50 @@ public static class MachineConfigImporter
             }
         }
 
-        // Stage SO
-        string stagePath = $"{machineDir}/Stage_{stageCfg.phase}.asset";
+        // Create HackStageData — field is "rootNode" in MachineStageCfg
+        string stagePath = $"{stageFolder}/{cfg.machineId}_{stageCfg.phase}_Stage.asset";
         var stage = LoadOrCreate<HackStageData>(stagePath);
-        stage.phase          = Enum.TryParse<HackPhase>(stageCfg.phase, out var ph) ? ph : HackPhase.Recon;
-        stage.introText      = stageCfg.introText;
-        stage.completionText = stageCfg.completionText;
-        stage.failureText    = stageCfg.failureText;
+        stage.introText      = SubstituteIP(stageCfg.introText      ?? "", ip);
+        stage.completionText = SubstituteIP(stageCfg.completionText ?? "", ip);
+        stage.failureText    = stageCfg.failureText ?? "Stage failed. Retrying...";
         stage.canRetry       = stageCfg.canRetry;
-        stage.rootNode       = !string.IsNullOrEmpty(stageCfg.rootNode) && nodeMap.TryGetValue(stageCfg.rootNode, out var root)
-                               ? root : null;
+
+        if (Enum.TryParse(stageCfg.phase, out HackPhase phase))
+            stage.phase = phase;
+
+        if (!string.IsNullOrEmpty(stageCfg.rootNode) &&
+            nodeMap.TryGetValue(stageCfg.rootNode, out var rootNode))
+            stage.rootNode = rootNode;
+
         EditorUtility.SetDirty(stage);
         return stage;
     }
 
-    // ── Blueprint ─────────────────────────────────────────────────────────────
-
-    private static HackBlueprint ImportBlueprint(MachineConfig cfg,
-        List<HackStageData> stages, string machineDir)
-    {
-        string path = $"{machineDir}/Blueprint_{cfg.machineId}.asset";
-        var bp = LoadOrCreate<HackBlueprint>(path);
-
-        bp.stages                = stages.ToArray();
-        bp.moneyReward           = cfg.blueprint.moneyReward;
-        bp.discoveryRangeBonus   = cfg.blueprint.discoveryRangeBonus;
-        bp.difficultyRating      = cfg.blueprint.difficultyRating;
-        bp.flavorText            = cfg.blueprint.flavorText;
-        EditorUtility.SetDirty(bp);
-        return bp;
-    }
-
-    // ── ShipData ──────────────────────────────────────────────────────────────
-
-    private static void ImportShip(MachineConfig cfg, HackBlueprint blueprint)
-    {
-        var sc   = cfg.ship;
-        string path = $"{ShipsDir}/Ship_{SanitizeName(cfg.machineId)}.asset";
-        var ship = LoadOrCreate<ShipData>(path);
-
-        ship.shipName           = sc.name;
-        ship.description        = sc.description;
-        ship.tier               = Enum.TryParse<ShipTier>(sc.tier, out var tier) ? tier : ShipTier.Tier1_Easy;
-        ship.shipColor          = ParseHex(sc.color,       Color.red);
-        ship.hackedColor        = ParseHex(sc.hackedColor, Color.cyan);
-        ship.spawnWeight        = sc.spawnWeight;
-        ship.regionTags         = sc.regionTags ?? new string[0];
-        ship.discoveryRange     = sc.discoveryRange;
-        ship.hackRange          = sc.hackRange;
-        ship.fleetDiscoveryBonus = sc.fleetDiscoveryBonus;
-        ship.hackBlueprint      = blueprint;
-        EditorUtility.SetDirty(ship);
-    }
-
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    private static string SubstituteIP(string text, string ip)
+    {
+        if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(ip)) return text;
+        return text.Replace("{IP}", ip).Replace("{ip}", ip);
+    }
+
+    /// <summary>Loads existing asset at path, or creates a new one of type T.</summary>
     private static T LoadOrCreate<T>(string assetPath) where T : ScriptableObject
     {
         var existing = AssetDatabase.LoadAssetAtPath<T>(assetPath);
         if (existing != null) return existing;
-        var created = ScriptableObject.CreateInstance<T>();
-        AssetDatabase.CreateAsset(created, assetPath);
-        return created;
+        var asset = ScriptableObject.CreateInstance<T>();
+        AssetDatabase.CreateAsset(asset, assetPath);
+        return asset;
     }
 
-    private static void EnsureDir(string assetPath)
+    private static void EnsureFolder(string path)
     {
-        if (AssetDatabase.IsValidFolder(assetPath)) return;
-
-        // Create each segment
-        string[] parts = assetPath.Split('/');
-        string current = parts[0];
-        for (int i = 1; i < parts.Length; i++)
-        {
-            string next = current + "/" + parts[i];
-            if (!AssetDatabase.IsValidFolder(next))
-                AssetDatabase.CreateFolder(current, parts[i]);
-            current = next;
-        }
-    }
-
-    private static string SanitizeName(string s)
-        => string.IsNullOrEmpty(s) ? "unnamed" : s.Replace(" ", "_").Replace("/", "_");
-
-    private static Color ParseHex(string hex, Color fallback)
-    {
-        if (string.IsNullOrEmpty(hex)) return fallback;
-        if (!hex.StartsWith("#")) hex = "#" + hex;
-        return ColorUtility.TryParseHtmlString(hex, out var c) ? c : fallback;
+        if (AssetDatabase.IsValidFolder(path)) return;
+        string parent = Path.GetDirectoryName(path).Replace('\\', '/');
+        string folder = Path.GetFileName(path);
+        if (!AssetDatabase.IsValidFolder(parent))
+            EnsureFolder(parent);
+        AssetDatabase.CreateFolder(parent, folder);
     }
 }

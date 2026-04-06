@@ -13,6 +13,7 @@ using System.Collections.Generic;
 public class MachineConfig
 {
     public string              machineId;   // used as folder name under Definitions/Machines/
+    public string              ip;          // target IP — substituted for {IP} in prompts/outputs
     public MachineShipCfg      ship;
     public MachineBlueprintCfg blueprint;
     public List<MachineToolEntry> tools;    // flat list instead of dict (JsonUtility compat)

@@ -130,7 +130,7 @@ public class TutorialProgressTracker : MonoBehaviour
         else
         {
             // All ships compromised — bright cyan completion message
-            trackerLabel.text  = "✓ TUTORIAL COMPLETE";
+            trackerLabel.text  = "[+] TUTORIAL COMPLETE";
             trackerLabel.color = Color.cyan;
             StartCoroutine(CompleteTutorial());
         }
