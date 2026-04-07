@@ -16,6 +16,11 @@
 *.opendb
 *.VC.db
 .claude/
+.vscode/
+*.png
+!CyberSpace/Assets/_Project/**/*.png
+tmp.txt
+SETUP.md
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta
