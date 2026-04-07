@@ -1,11 +1,11 @@
-# Unity .gitignore
-/[Ll]ibrary/
-/[Tt]emp/
-/[Oo]bj/
-/[Bb]uild/
-/[Bb]uilds/
-/[Ll]ogs/
-/[Uu]ser[Ss]ettings/
+# Unity .gitignore (match at any depth for subfolder project layout)
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Oo]bj/
+**/[Bb]uild/
+**/[Bb]uilds/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
 *.pidb
 *.suo
 *.userprefs
@@ -15,6 +15,7 @@
 *.mdb
 *.opendb
 *.VC.db
+.claude/
 *.pidb.meta
 *.pdb.meta
 *.mdb.meta
